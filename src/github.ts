@@ -10,6 +10,11 @@ import { LOG_EXCERPT_CAP } from "./transcript.js";
 // Max lines of check-run output to show in the prompt.
 const MAX_CHECK_OUTPUT = 20;
 
+// Page ceiling shared by listIssueComments and listReviewComments below.
+// shortcut: 2 pages x 100 comments per PR, raise MAX_COMMENT_PAGES if a real
+// PR ever carries more comments than that
+const MAX_COMMENT_PAGES = 2;
+
 // Strips backticks that would break the code fence we wrap output in.
 function sanitizeMd(s: string): string {
   return s.replace(/`/g, "");
@@ -145,6 +150,12 @@ export class GithubClient {
     return `https://github.com/${this.owner}/${this.repoName}/pull/${prNumber}`;
   }
 
+  // Every outgoing comment/PR body passes through here: the invariant lives in
+  // this class, not in each caller.
+  private redact(text: string): string {
+    return this.redactor ? this.redactor.redact(text) : text;
+  }
+
   async getCommentBody(commentId: number): Promise<string> {
     const api = this.reviewComment ? this.api.pulls : this.api.issues;
     const res = await api.getComment({
@@ -156,7 +167,7 @@ export class GithubClient {
   }
 
   async updateCommentBody(commentId: number, body: string): Promise<void> {
-    const safeBody = this.redactor ? this.redactor.redact(body) : body;
+    const safeBody = this.redact(body);
     if (this.dryRun) {
       console.log(
         `[dry-run] would update comment #${commentId} (${this.commentUrl(commentId)}):\n${safeBody}`,
@@ -173,7 +184,7 @@ export class GithubClient {
   }
 
   async createIssueComment(issueNumber: number, body: string): Promise<void> {
-    const safeBody = this.redactor ? this.redactor.redact(body) : body;
+    const safeBody = this.redact(body);
     if (this.dryRun) {
       console.log(
         `[dry-run] would create a github issue comment on issue #${issueNumber} (${this.issueUrl(issueNumber)}):\n${safeBody}`,
@@ -194,9 +205,7 @@ export class GithubClient {
     newContent: string,
   ): Promise<void> {
     if (this.dryRun) {
-      const safe = this.redactor
-        ? this.redactor.redact(newContent)
-        : newContent;
+      const safe = this.redact(newContent);
       console.log(
         `[dry-run] would update the ${zone} zone of comment #${commentId} (${this.commentUrl(commentId)}):\n${safe}`,
       );
@@ -307,7 +316,7 @@ export class GithubClient {
    * above, with the same dry-run/redactor gating.
    */
   async updatePullRequestBody(prNumber: number, body: string): Promise<void> {
-    const safeBody = this.redactor ? this.redactor.redact(body) : body;
+    const safeBody = this.redact(body);
     if (this.dryRun) {
       console.log(
         `[dry-run] would update PR #${prNumber} body (${this.prUrl(prNumber)}):\n${safeBody}`,
@@ -328,9 +337,7 @@ export class GithubClient {
   // same dry-run/redactor handling as every other mutation, and reusing the
   // OpenPr shape so callers hand the result straight to the PR-link path.
   async createDraftPr(input: CreateDraftPrInput): Promise<OpenPr> {
-    const safeBody = this.redactor
-      ? this.redactor.redact(input.body)
-      : input.body;
+    const safeBody = this.redact(input.body);
     if (this.dryRun) {
       console.log(
         `[dry-run] would open a DRAFT PR ${input.head} -> ${input.base} titled "${input.title}":\n${safeBody}`,
@@ -478,59 +485,66 @@ export class GithubClient {
     };
   }
 
-  async listIssueComments(
-    issueOrPrNumber: number,
-  ): Promise<IssueCommentSummary[]> {
-    const collected: IssueCommentSummary[] = [];
-    const maxPages = 2;
-    for (let page = 1; page <= maxPages; page++) {
-      const res = await this.api.issues.listComments({
-        owner: this.owner,
-        repo: this.repoName,
-        issue_number: issueOrPrNumber,
-        per_page: PER_PAGE,
-        page,
-      });
-      for (const c of res.data) {
-        collected.push({
-          id: c.id,
-          author: c.user?.login ?? "unknown",
-          body: c.body ?? "",
-          createdAt: c.created_at,
-        });
-      }
-      if (res.data.length < PER_PAGE) break;
+  // One paginated loop for both comment listers: fetches up to
+  // MAX_COMMENT_PAGES pages, mapping each raw row with mapRow.
+  private async listPages<T, R>(
+    fetchPage: (page: number) => Promise<T[]>,
+    mapRow: (row: T) => R,
+  ): Promise<R[]> {
+    const collected: R[] = [];
+    for (let page = 1; page <= MAX_COMMENT_PAGES; page++) {
+      const rows = await fetchPage(page);
+      for (const row of rows) collected.push(mapRow(row));
+      if (rows.length < PER_PAGE) break;
     }
     return collected;
   }
 
+  async listIssueComments(
+    issueOrPrNumber: number,
+  ): Promise<IssueCommentSummary[]> {
+    return this.listPages(
+      (page) =>
+        this.api.issues
+          .listComments({
+            owner: this.owner,
+            repo: this.repoName,
+            issue_number: issueOrPrNumber,
+            per_page: PER_PAGE,
+            page,
+          })
+          .then((res) => res.data),
+      (c) => ({
+        id: c.id,
+        author: c.user?.login ?? "unknown",
+        body: c.body ?? "",
+        createdAt: c.created_at,
+      }),
+    );
+  }
+
   // Review (inline diff) comments on a PR, used to reconstruct the thread a
   // triggering review comment replied to.
-  // ponytail: same 2-page x 100 ceiling as listIssueComments - raise if a real
-  // PR ever carries more review comments than that.
   async listReviewComments(prNumber: number): Promise<ReviewCommentSummary[]> {
-    const collected: ReviewCommentSummary[] = [];
-    const maxPages = 2;
-    for (let page = 1; page <= maxPages; page++) {
-      const res = await this.api.pulls.listComments({
-        owner: this.owner,
-        repo: this.repoName,
-        pull_number: prNumber,
-        per_page: PER_PAGE,
-        page,
-      });
-      for (const c of res.data) {
-        collected.push({
-          id: c.id,
-          author: c.user?.login ?? "unknown",
-          body: c.body ?? "",
-          createdAt: c.created_at,
-          inReplyToId: c.in_reply_to_id ?? 0,
-        });
-      }
-      if (res.data.length < PER_PAGE) break;
-    }
-    return collected;
+    return this.listPages(
+      (page) =>
+        this.api.pulls
+          .listComments({
+            owner: this.owner,
+            repo: this.repoName,
+            pull_number: prNumber,
+            per_page: PER_PAGE,
+            page,
+          })
+          .then((res) => res.data),
+      (c) => ({
+        id: c.id,
+        author: c.user?.login ?? "unknown",
+        body: c.body ?? "",
+        createdAt: c.created_at,
+        inReplyToId: c.in_reply_to_id ?? 0,
+      }),
+    );
   }
 
   /**
