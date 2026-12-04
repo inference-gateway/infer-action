@@ -396,62 +396,35 @@ export function buildFooter(args: FooterArgs): string {
   }
 
   if (args.debug && args.traces) {
-    lines.push("<details><summary> Traces</summary>");
-    lines.push("");
-    lines.push("```");
-    lines.push(args.traces);
-    lines.push("```");
-    lines.push("");
-    lines.push("</details>");
-    lines.push("");
+    lines.push(detailsBlock(" Traces", `\`\`\`\n${args.traces}\n\`\`\``));
   }
 
   if (args.debug && args.stats) {
-    lines.push("<details><summary> Stats</summary>");
-    lines.push("");
-    lines.push("```");
-    lines.push(args.stats);
-    lines.push("```");
-    lines.push("");
-    lines.push("</details>");
-    lines.push("");
+    lines.push(detailsBlock(" Stats", `\`\`\`\n${args.stats}\n\`\`\``));
   }
 
-  const logEntries: (ToolFailure & { full?: boolean })[] = [...args.failures];
+  const logEntries: ToolFailure[] = [...args.failures];
   if ((failed || timedOut) && args.errorLog?.trim()) {
-    logEntries.push({
-      tool: "agent",
-      message: args.errorLog.trim(),
-      full: true,
-    });
+    logEntries.push({ tool: "agent", message: args.errorLog.trim() });
   }
   if (args.debug && logEntries.length > 0) {
-    lines.push(`<details><summary>⚠️ ${logEntries.length} log(s)</summary>`);
-    lines.push("");
+    const entries: string[] = [];
     for (const f of logEntries) {
-      let msg = f.message;
-      if (!args.debug && !f.full) {
-        const split = msg.split("\n");
-        if (split.length > 2) {
-          msg = split.slice(0, 2).join("\n") + "\n… (truncated)";
-        }
-      }
       const longestRun = Math.max(
         0,
-        ...[...msg.matchAll(/`+/g)].map((m) => m[0].length),
+        ...[...f.message.matchAll(/`+/g)].map((m) => m[0].length),
       );
-      const fenceLen = Math.max(3, longestRun + 1);
-      const fence = "  " + "`".repeat(fenceLen);
-      lines.push(`- **${f.tool}**${f.callId ? ` \`${f.callId}\`` : ""}:`);
-      lines.push(fence);
-      for (const line of msg.split("\n")) {
-        lines.push(`  ${line}`);
+      const fence = "  " + "`".repeat(Math.max(3, longestRun + 1));
+      entries.push(`- **${f.tool}**${f.callId ? ` \`${f.callId}\`` : ""}:`);
+      entries.push(fence);
+      for (const line of f.message.split("\n")) {
+        entries.push(`  ${line}`);
       }
-      lines.push(fence);
+      entries.push(fence);
     }
-    lines.push("");
-    lines.push("</details>");
-    lines.push("");
+    lines.push(
+      detailsBlock(`⚠️ ${logEntries.length} log(s)`, entries.join("\n")),
+    );
   }
 
   lines.push(
@@ -459,6 +432,20 @@ export function buildFooter(args: FooterArgs): string {
   );
 
   return lines.join("\n");
+}
+
+// One folded `<details>` section: the summary label, a blank line, the
+// pre-rendered body, and the closing tag, each newline-joined. Renders the
+// Traces, Stats, and failed-call log sections.
+function detailsBlock(summary: string, body: string): string {
+  return [
+    `<details><summary>${summary}</summary>`,
+    "",
+    body,
+    "",
+    "</details>",
+    "",
+  ].join("\n");
 }
 
 // The ⚠️ note distinguishes a timeout stop, a salvaged run (the agent finished
