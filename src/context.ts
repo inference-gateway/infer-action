@@ -1,4 +1,8 @@
-import type { AssociatedPr, GithubReader } from "./github.js";
+import type {
+  AssociatedPr,
+  GithubReader,
+  IssueCommentSummary,
+} from "./github.js";
 
 export type TaskContext = IssueContext | PullRequestContext | DirectContext;
 
@@ -54,6 +58,19 @@ export interface PrComment {
   body: string;
   createdAt: string;
   isTrigger: boolean;
+}
+
+// Maps a raw comment summary into the domain PrComment shape, owning the
+// isTrigger invariant: a comment is the run trigger when a trigger id exists
+// (> 0) and matches its id.
+function toPrComment(c: IssueCommentSummary, triggerId: number): PrComment {
+  return {
+    id: c.id,
+    author: c.author,
+    body: c.body,
+    createdAt: c.createdAt,
+    isTrigger: triggerId > 0 && c.id === triggerId,
+  };
 }
 
 type Env = Record<string, string | undefined>;
@@ -176,13 +193,7 @@ async function fetchIssueThread(
 ): Promise<PrComment[]> {
   try {
     const raw = await github.listIssueComments(issueNumber);
-    return raw.map((c) => ({
-      id: c.id,
-      author: c.author,
-      body: c.body,
-      createdAt: c.createdAt,
-      isTrigger: triggerId > 0 && c.id === triggerId,
-    }));
+    return raw.map((c) => toPrComment(c, triggerId));
   } catch (e) {
     console.warn(
       `[context] failed to list comments for issue #${issueNumber}; proceeding without the thread:`,
@@ -255,17 +266,9 @@ async function loadPullRequestContext(
     github.getPullRequest(prNumber),
     reviewComment
       ? loadReviewThreadComments(env, github, prNumber, triggerId)
-      : github.listIssueComments(prNumber).then((raw) =>
-          raw.map(
-            (c): PrComment => ({
-              id: c.id,
-              author: c.author,
-              body: c.body,
-              createdAt: c.createdAt,
-              isTrigger: triggerId > 0 && c.id === triggerId,
-            }),
-          ),
-        ),
+      : github
+          .listIssueComments(prNumber)
+          .then((raw) => raw.map((c) => toPrComment(c, triggerId))),
   ]);
 
   const selfFullName = `${github.owner}/${github.repoName}`;
@@ -325,13 +328,7 @@ async function loadReviewThreadComments(
     const all = await github.listReviewComments(prNumber);
     for (const c of all) {
       if (c.id === rootId || c.inReplyToId === rootId) {
-        comments.push({
-          id: c.id,
-          author: c.author,
-          body: c.body,
-          createdAt: c.createdAt,
-          isTrigger: triggerId > 0 && c.id === triggerId,
-        });
+        comments.push(toPrComment(c, triggerId));
       }
     }
   }
