@@ -642,6 +642,13 @@ On top of that baseline:
   `git stash`, `gh pr create`, `gh pr ready`, a scoped `gh pr edit` limited to
   `--title`/`--body`/`--body-file`, an anonymous `gh api graphql` query, and the single
   `resolveReviewThread` mutation (so the agent can resolve a review thread it addressed).
+  The `git push` entry is narrowed to plain **fast-forward pushes of a single named branch** -
+  `git push`, `git push origin <branch>`, `git push -u origin <branch>`. Force pushes
+  (`--force`, `-f`, `--force-with-lease`), branch deletion (`--delete`, `-d`, a `:<branch>`
+  refspec), `<src>:<dst>` refspecs, `--mirror` and `--all` are **not** in the default
+  allow-list - the prompts tell the agent to branch, never to rewrite or delete remote history.
+  If a consumer really wants more, opt in via **`bash-allow-append`**, e.g.
+  `bash-allow-append: "git push( --force-with-lease)?( .*)?"`.
   `gh pr merge`, `gh pr close`, and `gh pr review` are
   deliberately **never** appended - the agent opens and maintains its own PR but a human
   reviews and merges.

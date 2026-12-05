@@ -10,7 +10,9 @@ describe("composeBashAllowAppend", () => {
     const result = composeBashAllowAppend(true, "");
     expect(result).toBe(GIT_WRITE_ALLOW.join(","));
     expect(result).toContain("git commit( .*)?");
-    expect(result).toContain("git push( .*)?");
+    expect(result).toContain(
+      "git push( ((-u|--set-upstream) )?origin [A-Za-z0-9._/][A-Za-z0-9._/-]*)?",
+    );
     expect(result).toContain("git restore( .*)?");
     expect(result).toContain("git reset( .*)?");
     expect(result).toContain("git stash( .*)?");
@@ -52,6 +54,42 @@ describe("composeBashAllowAppend", () => {
       false,
     );
     expect(GIT_WRITE_ALLOW.filter((e) => e.includes(","))).toEqual([]);
+  });
+
+  it("only allows plain fast-forward pushes of a named branch", () => {
+    const push = GIT_WRITE_ALLOW.find((e) => e.startsWith("git push"));
+    const allowed = (command: string) =>
+      new RegExp(`^(?:${push})$`, "s").test(command);
+
+    expect(allowed("git push")).toBe(true);
+    expect(allowed("git push origin fix/issue-485")).toBe(true);
+    expect(allowed("git push origin feature/foo-bar.v2_3")).toBe(true);
+    expect(allowed("git push -u origin fix/issue-485")).toBe(true);
+    expect(allowed("git push --set-upstream origin fix/issue-485")).toBe(true);
+
+    for (const command of [
+      "git push --force origin main",
+      "git push -f origin main",
+      "git push --force-with-lease origin main",
+      "git push origin --force main",
+      "git push -f",
+      "git push --delete origin main",
+      "git push -d origin main",
+      "git push origin --delete main",
+      "git push origin :main",
+      "git push origin :refs/heads/main",
+      "git push origin main:main",
+      "git push origin HEAD:main",
+      "git push origin +main",
+      "git push --mirror",
+      "git push origin --mirror",
+      "git push --all origin main",
+      "git push origin --all",
+      "git push origin main extra",
+      "git push commitx",
+    ]) {
+      expect(allowed(command)).toBe(false);
+    }
   });
 
   it("appends the consumer entries after the git-write commands", () => {
