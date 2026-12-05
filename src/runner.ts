@@ -20,6 +20,7 @@ import {
   bootEntry,
   loadContextOrFallback,
   optional,
+  readCookingCommentId,
   required,
 } from "./prelude.js";
 import {
@@ -55,12 +56,8 @@ async function main(): Promise<number> {
   const { dryRun, enableGitOps, redactor, github } = bootEntry();
   const reviewMode = optional("INFER_REVIEW_MODE") === "true";
   const writable = enableGitOps && !reviewMode;
-  const cookingCommentIdRaw = optional("INFER_COOKING_COMMENT_ID");
-  const cookingCommentId = cookingCommentIdRaw
-    ? Number.parseInt(cookingCommentIdRaw, 10)
-    : 0;
-  const hasCookingComment =
-    Number.isFinite(cookingCommentId) && cookingCommentId > 0;
+  const cookingCommentId = readCookingCommentId();
+  const hasCookingComment = cookingCommentId > 0;
   const model = required("INFER_AGENT_MODEL");
   const runMeta = readRunMeta(process.env, model);
   const customInstructions = optional("INFER_CUSTOM_INSTRUCTIONS");

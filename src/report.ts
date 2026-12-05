@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { formatDuration } from "./duration.js";
@@ -12,8 +12,10 @@ import {
   bootEntry,
   loadContextOrFallback,
   optional,
+  readCookingCommentId,
 } from "./prelude.js";
 import {
+  appendStepSummary,
   cancelMarkerPresent,
   detectStoppedEarly,
   finalizeStatus,
@@ -45,12 +47,8 @@ async function main(): Promise<number> {
   const { dryRun, enableGitOps, redactor, github } = bootEntry();
   const issueNumberStr = optional("INFER_ISSUE_NUMBER");
   const issueNumber = issueNumberStr ? Number.parseInt(issueNumberStr, 10) : 0;
-  const cookingCommentIdStr = optional("INFER_COOKING_COMMENT_ID");
-  const cookingCommentId = cookingCommentIdStr
-    ? Number.parseInt(cookingCommentIdStr, 10)
-    : 0;
-  const hasCookingComment =
-    Number.isFinite(cookingCommentId) && cookingCommentId > 0;
+  const cookingCommentId = readCookingCommentId();
+  const hasCookingComment = cookingCommentId > 0;
   const runMeta = readRunMeta(
     process.env,
     optional("INFER_MODEL_USED") || "(unknown)",
@@ -196,7 +194,7 @@ async function main(): Promise<number> {
 
   setOutput("failed-count", String(failures.length));
   setOutput("total-count", String(usage.toolCalls));
-  writeStepSummary(redactor.redact(footer));
+  appendStepSummary(redactor.redact(footer));
 
   let patched = false;
   if (showFooter && hasCookingComment) {
@@ -531,16 +529,6 @@ function runInferCommand(subcommand: string): string {
 function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   return text.slice(0, max) + "\n\n… (response truncated)";
-}
-
-function writeStepSummary(content: string): void {
-  const file = process.env["GITHUB_STEP_SUMMARY"];
-  if (!file) {
-    console.log("(would write step summary)");
-    console.log(content);
-    return;
-  }
-  appendFileSync(file, content + "\n");
 }
 
 function readRawTranscript(): string {
