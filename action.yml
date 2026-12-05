@@ -1446,6 +1446,7 @@ runs:
         APP_USER_ID: ${{ inputs.github-app-user-id }}
         ENABLE_GIT_HOOKS: ${{ inputs.enable-git-hooks }}
         HOOKS_PATH: ${{ inputs.hooks-path }}
+        SERVER_URL: ${{ github.server_url }}
       run: |
         set -euo pipefail
 
@@ -1489,6 +1490,24 @@ runs:
           else
                 echo "No hooks directory '$HOOKS'; leaving git hooks as-is"
           fi
+        fi
+
+        if [[ -n "${GH_TOKEN:-}" && -n "${SERVER_URL:-}" ]]; then
+          echo "::add-mask::${GH_TOKEN}"
+          SERVER_HOST="${SERVER_URL#https://}"
+          SERVER_HOST="${SERVER_HOST#http://}"
+          SERVER_HOST="${SERVER_HOST%%/*}"
+          HELPER_FILE="${RUNNER_TEMP:-/tmp}/infer-git-credential.sh"
+          {
+                printf '#!/usr/bin/env bash\n'
+                printf '[[ "${1:-}" == "get" ]] || exit 0\n'
+                printf 'echo "username=x-access-token"\n'
+                printf 'echo "password=%s"\n' "$GH_TOKEN"
+          } > "$HELPER_FILE"
+          chmod 700 "$HELPER_FILE"
+          git config --global --add "credential.https://${SERVER_HOST}.helper" "$HELPER_FILE"
+          echo "INFER_PUSH_CREDENTIAL_SCOPE=https://${SERVER_HOST}" >> "$GITHUB_ENV"
+          echo "Git push auth from the github-token input armed for https://${SERVER_HOST} (covers a checkout with persist-credentials: false; cleanup removes it)"
         fi
 
     - name: Set up persistent memory
@@ -2109,6 +2128,13 @@ runs:
             while IFS= read -r key; do
               git config --global --unset-all "$key" 2>/dev/null || true
             done
+        fi
+
+        rm -f "${RUNNER_TEMP:-/tmp}/infer-git-credential.sh"
+        if [[ -n "${INFER_PUSH_CREDENTIAL_SCOPE:-}" ]]; then
+          git config --global --unset-all \
+            "credential.${INFER_PUSH_CREDENTIAL_SCOPE}.helper" \
+            'infer-git-credential\.sh' 2>/dev/null || true
         fi
 
         if [[ -n "$AGENTS_INPUT" ]] && command -v docker >/dev/null 2>&1; then

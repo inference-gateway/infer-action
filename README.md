@@ -725,6 +725,39 @@ By default the action enables the repository's own git hooks before the agent ru
   back to `--no-verify` over losing unpushed work, so a failing hook never
   strands the run's output.
 
+### Git Push Authentication and Checkout persist-credentials
+
+The action authenticates `git push` against the workflow repo itself - both of its push
+paths, the agent's in-run push and the always-run salvage step's push, work without a
+checkout-persisted credential. The Configure Git step installs a git credential helper
+scoped to this GitHub host (from `github.server_url`) that answers push challenges with
+the `github-token` input, and the Cleanup step removes the helper and its config again,
+so no token outlives the run:
+
+```yaml
+- name: Checkout repository
+  uses: actions/checkout@v7.0.0
+  with:
+    # Safe with infer-action: push auth comes from the action's github-token
+    # input, so no token is persisted into .git/config in the first place.
+    persist-credentials: false
+- uses: inference-gateway/infer-action@main
+  with:
+    github-token: ${{ secrets.GITHUB_TOKEN }}
+    model: deepseek/deepseek-v4-flash
+    deepseek-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
+```
+
+How the two checkout configurations interact:
+
+- **`persist-credentials: true` (checkout's default)** - checkout persists its
+  `AUTHORIZATION` extraheader into `.git/config`; pushes authenticate with it and the
+  action's helper is never consulted (helper credentials are only requested after a 401
+  challenge, which an already-authenticated push never produces). Behavior is unchanged.
+- **`persist-credentials: false`** - nothing is persisted; the action's helper
+  authenticates both push paths - the no-token-on-disk posture the helper exists for.
+- The helper applies to this GitHub host only, over HTTPS; SSH remotes are untouched.
+
 ### Direct Prompt (Manual `workflow_dispatch` Runs)
 
 By default the action triggers from `issues` / `issue_comment` /
