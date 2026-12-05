@@ -2,11 +2,12 @@
 // mistake (restore/reset/stash), and open/ready/retitle its draft PR (never
 // merge or close - a human reviews and merges). Entries are Go regexes anchored
 // to the whole command (`git commit( .*)?` matches `git commit -m "x"` but not
-// `git commitx`), and no entry may contain a comma.
+// `git commitx`), no entry may contain a comma, and the push entry allows only
+// plain fast-forward pushes of a named branch - no force, refspecs or deletions.
 export const GIT_WRITE_ALLOW = [
   "git add( .*)?",
   "git commit( .*)?",
-  "git push( .*)?",
+  "git push( ((-u|--set-upstream) )?origin [A-Za-z0-9._/][A-Za-z0-9._/-]*)?",
   "git checkout( .*)?",
   "git switch( .*)?",
   "git fetch( .*)?",
