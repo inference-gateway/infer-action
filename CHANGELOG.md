@@ -1,3 +1,27 @@
+## [0.60.0](https://github.com/inference-gateway/infer-action/compare/v0.59.13...v0.60.0) (2026-12-05)
+
+### Features
+
+* **action:** authenticate git push from the github-token input ([#493](https://github.com/inference-gateway/infer-action/issues/493)) ([52b77c2](https://github.com/inference-gateway/infer-action/commit/52b77c22112631f3b8a1468a8ebb539d86b3b2fd))
+
+### Bug Fixes
+
+* **action:** narrow git push allow-list to fast-forward pushes of a named branch ([#495](https://github.com/inference-gateway/infer-action/issues/495)) ([e634bc8](https://github.com/inference-gateway/infer-action/commit/e634bc8c0756000420d7c655703c0233a029fef2))
+* **action:** verify Infer CLI release checksum before extracting ([#494](https://github.com/inference-gateway/infer-action/issues/494)) ([79409e3](https://github.com/inference-gateway/infer-action/commit/79409e3cd35cc69a13876a1b1031d6d6c057a5c4))
+* **ci:** stop persisting checkout credentials in CI and bump workflows ([#486](https://github.com/inference-gateway/infer-action/issues/486)) ([786d2cf](https://github.com/inference-gateway/infer-action/commit/786d2cf78a98cafd4a9ed4b23654e1e9e94ce358))
+
+### Maintenance
+
+* **deps:** bump Bun from 1.3.13 to 1.4.5 and regenerate dist ([#492](https://github.com/inference-gateway/infer-action/issues/492)) ([2102a09](https://github.com/inference-gateway/infer-action/commit/2102a09b137904668ebb372c4411c4fc07149966))
+* **deps:** bump default CLI version to v0.270.0 ([#496](https://github.com/inference-gateway/infer-action/issues/496)) ([21400c8](https://github.com/inference-gateway/infer-action/commit/21400c8a57ebf81940088e204e895b18e88ba4f2))
+
+### Refactoring
+
+* **context:** one toPrComment mapper instead of three inline copies ([#487](https://github.com/inference-gateway/infer-action/issues/487)) ([4653d67](https://github.com/inference-gateway/infer-action/commit/4653d67da554243641684790fb2fda0889346832))
+* **github:** share comment pagination loop and redact check in GithubClient ([#488](https://github.com/inference-gateway/infer-action/issues/488)) ([ab4f121](https://github.com/inference-gateway/infer-action/commit/ab4f121688d3ff0f976eaeacbe32c7b5d350db5b)), references [#487](https://github.com/inference-gateway/infer-action/issues/487)
+* **prelude:** share cooking-id parsing, step-summary append and main-branch guard ([#491](https://github.com/inference-gateway/infer-action/issues/491)) ([ddc12cf](https://github.com/inference-gateway/infer-action/commit/ddc12cf124037e013150ab745c94c39cd5c5671b))
+* **report:** drop unreachable truncation branch and merge details blocks ([#489](https://github.com/inference-gateway/infer-action/issues/489)) ([611233e](https://github.com/inference-gateway/infer-action/commit/611233e3aeca679845f465002bf84352f07ad8ff))
+
 ## [0.59.13](https://github.com/inference-gateway/infer-action/compare/v0.59.12...v0.59.13) (2026-11-23)
 
 ### Maintenance
