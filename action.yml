@@ -56,7 +56,10 @@ inputs:
 
   version:
     description: |
-      Infer CLI version to install (default: v0.267.0)
+      Infer CLI version to install (default: v0.267.0). The tarball download is
+      checksum-verified against the release's checksums.txt (SHA-256) before
+      extraction; releases without a checksums.txt asset install the legacy
+      unverified binary with a warning.
     required: false
     default: "v0.267.0"
 
@@ -1102,11 +1105,33 @@ runs:
           ARM64) ARCH=arm64 ;;
           *) ARCH=amd64 ;;
         esac
-        if ! gh release download "$VERSION" --repo inference-gateway/cli \
-          --pattern "infer-linux-${ARCH}.tar.gz" --output - | tar -xzf - -C /usr/local/bin infer; then
+        TARBALL="infer-linux-${ARCH}.tar.gz"
+        STAGING="$RUNNER_TEMP/infer-cli-install"
+        mkdir -p "$STAGING"
+        if gh release download "$VERSION" --repo inference-gateway/cli \
+          --pattern "checksums.txt" --dir "$STAGING" --clobber; then
           gh release download "$VERSION" --repo inference-gateway/cli \
-            --pattern "infer-linux-${ARCH}" --output /usr/local/bin/infer --clobber
-          chmod +x /usr/local/bin/infer
+            --pattern "$TARBALL" --dir "$STAGING" --clobber
+          EXPECTED=$(grep -E "^[0-9a-fA-F]{64}[[:space:]]+$TARBALL\$" "$STAGING/checksums.txt" | awk '{print $1}' || true)
+          ACTUAL=$(sha256sum "$STAGING/$TARBALL" | awk '{print $1}')
+          if [[ -z "$EXPECTED" ]]; then
+            echo "::error::Checksum verification failed: checksums.txt from $VERSION has no entry for $TARBALL. Refusing to extract."
+            exit 1
+          fi
+          if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+            echo "::error::Checksum mismatch for $TARBALL from $VERSION: expected $EXPECTED, got $ACTUAL. Refusing to extract."
+            exit 1
+          fi
+          echo "Checksum verified for $TARBALL (sha256: $ACTUAL)"
+          tar -xzf "$STAGING/$TARBALL" -C /usr/local/bin infer
+        else
+          echo "::warning::Release $VERSION does not publish checksums.txt; downloading $TARBALL without integrity verification."
+          if ! gh release download "$VERSION" --repo inference-gateway/cli \
+            --pattern "$TARBALL" --output - | tar -xzf - -C /usr/local/bin infer; then
+            gh release download "$VERSION" --repo inference-gateway/cli \
+                  --pattern "infer-linux-${ARCH}" --output /usr/local/bin/infer --clobber
+            chmod +x /usr/local/bin/infer
+          fi
         fi
         infer version
 
