@@ -141,6 +141,18 @@ export function finalizeStatus(
   };
 }
 
+// True when HEAD is main, master, detached, or a literal "HEAD" - the checkout
+// states the salvage path must never push as-is (it derives a fresh branch
+// instead) and where linkAgentPr has nothing to link.
+function isMainOrDetached(branch: string): boolean {
+  return (
+    branch === "" ||
+    branch === "main" ||
+    branch === "master" ||
+    branch === "HEAD"
+  );
+}
+
 // Surfaces the PR the agent opened (the runner never opens or falls back to one):
 // exports the `pr-url` output and links it in the cooking comment, or the job
 // summary in direct mode. Safety net: when canBackfill (issue/direct runs) and
@@ -155,12 +167,7 @@ export async function linkAgentPr(args: {
   issueNumber: number | undefined;
 }): Promise<string> {
   const branch = sh("git branch --show-current").trim();
-  if (
-    !branch ||
-    branch === "main" ||
-    branch === "master" ||
-    branch === "HEAD"
-  ) {
+  if (isMainOrDetached(branch)) {
     console.log(`[pr-link] on ${branch || "detached HEAD"}, nothing to link`);
     return "";
   }
@@ -279,7 +286,7 @@ export async function recoverUnpushedWork(
   let preserved = false;
   try {
     const branch = gitTrim(git, "git branch --show-current");
-    const onMain = branch === "" || branch === "main" || branch === "master";
+    const onMain = isMainOrDetached(branch);
 
     const dirty = gitTrim(git, "git status --porcelain") !== "";
     const ahead = hasUnpushedCommits(git, branch, onMain);
@@ -525,7 +532,7 @@ export function detectStoppedEarly(
     }
     try {
       const branch = gitTrim(git, "git branch --show-current");
-      const onMain = branch === "" || branch === "main" || branch === "master";
+      const onMain = isMainOrDetached(branch);
       unpushedCommits = hasUnpushedCommits(git, branch, onMain);
     } catch (e) {
       console.error("[stopped-early] unpushed-commits check failed:", e);
@@ -680,10 +687,11 @@ function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-// Appends a markdown block to the GitHub Actions job summary. In direct mode
-// this is the surface for the PR link (post-results appends the result footer
-// below it) - both writers only ever append, so GitHub concatenates them.
-function appendStepSummary(markdown: string): void {
+// Appends a markdown block to the GitHub Actions job summary. Shared with the
+// report step: in direct mode the PR link goes here, and post-results appends
+// the result footer below it - both writers only ever append, so GitHub
+// concatenates them.
+export function appendStepSummary(markdown: string): void {
   const file = process.env["GITHUB_STEP_SUMMARY"];
   if (!file) {
     console.log(`(would append step summary)\n${markdown}`);

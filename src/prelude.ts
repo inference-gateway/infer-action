@@ -29,6 +29,15 @@ export function optional(name: string): string {
   return process.env[name] ?? "";
 }
 
+// The cooking comment id, with 0 meaning absent - shared by the runner (plan
+// zone) and the report (result zone) so both read the env var identically.
+// Garbage or non-positive values read as absent; callers branch on `id > 0`.
+export function readCookingCommentId(): number {
+  const raw = optional("INFER_COOKING_COMMENT_ID");
+  const id = raw ? Number.parseInt(raw, 10) : 0;
+  return Number.isFinite(id) && id > 0 ? id : 0;
+}
+
 export interface EntryBoot {
   dryRun: boolean;
   token: string;
