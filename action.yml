@@ -1492,12 +1492,6 @@ runs:
           fi
         fi
 
-        # Push auth for the workflow repo: the agent's and the salvage step's
-        # git pushes authenticate against the github-token input, so a
-        # consumer may run actions/checkout with persist-credentials: false.
-        # A credential helper only answers a 401 challenge, so when checkout
-        # persisted its extraheader that wins and this helper stays idle.
-        # Cleanup removes the helper config and file at the end of the run.
         if [[ -n "${GH_TOKEN:-}" && -n "${SERVER_URL:-}" ]]; then
           echo "::add-mask::${GH_TOKEN}"
           SERVER_HOST="${SERVER_URL#https://}"
