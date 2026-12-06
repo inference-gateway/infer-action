@@ -56,12 +56,12 @@ inputs:
 
   version:
     description: |
-      Infer CLI version to install (default: v0.270.1). The tarball download is
+      Infer CLI version to install (default: v0.270.2). The tarball download is
       checksum-verified against the release's checksums.txt (SHA-256) before
       extraction; releases without a checksums.txt asset install the legacy
       unverified binary with a warning.
     required: false
-    default: "v0.270.1"
+    default: "v0.270.2"
 
   # BEGIN generated: provider-inputs (regenerate: task generate)
   ollama-cloud-api-key:
