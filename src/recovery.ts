@@ -161,7 +161,6 @@ function isMainOrDetached(branch: string): boolean {
 export async function linkAgentPr(args: {
   github: GithubClient;
   cookingCommentId: number;
-  hasCookingComment: boolean;
   dryRun: boolean;
   canBackfill: boolean;
   issueNumber: number | undefined;
@@ -200,27 +199,22 @@ export async function linkAgentPr(args: {
     }
   }
 
-  return linkPr(
-    args.github,
-    pr.url,
-    args.hasCookingComment,
-    args.cookingCommentId,
-  );
+  return linkPr(args.github, pr.url, args.cookingCommentId);
 }
 
 // Writes the PR URL to the `pr-url` output and surfaces it - into the cooking
-// comment's middle zone in event-driven mode, or the job summary in direct mode.
-// Shared by linkAgentPr (the agent's own PR) and the report step (a draft PR's
-// URL salvaged by the salvage step), so both link identically.
+// comment's middle zone in event-driven mode, or the job summary in direct mode
+// (cookingCommentId 0). Shared by linkAgentPr (the agent's own PR) and the
+// report step (a draft PR's URL salvaged by the salvage step), so both link
+// identically.
 export async function linkPr(
   github: GithubClient,
   url: string,
-  hasCookingComment: boolean,
   cookingCommentId: number,
 ): Promise<string> {
   setOutput("pr-url", url);
   console.log(`[pr-link] linking PR: ${url}`);
-  if (hasCookingComment) {
+  if (cookingCommentId > 0) {
     await appendPrToComment(github, cookingCommentId, url);
   } else {
     appendStepSummary(`### 🔀 Pull Request\n\n${url}`);
