@@ -31,6 +31,7 @@ import type { CostTotals, UsageTotals } from "./usage.js";
 import type { CreateReviewInput } from "./github.js";
 
 const MAX_RESPONSE_CHARS = 16_000;
+const INFER_COMMAND_TIMEOUT_MS = 10_000;
 
 // Artifact embedding limits: images beyond these are listed instead of
 // embedded. 5 MB keeps well under the contents-API base64 payload ceiling.
@@ -157,8 +158,9 @@ async function main(): Promise<number> {
     (status.exitCode !== "0" && !status.maxTurns) || status.timedOut
       ? redactor.redact(extractStderrTail(readRawTranscript()))
       : "";
-  const traces = runInferCommand("traces");
-  const stats = runInferCommand("stats");
+  const debug = optional("INFER_LOGGING_DEBUG") === "true";
+  const traces = debug ? runInferCommand("traces") : "";
+  const stats = debug ? runInferCommand("stats") : "";
 
   let artifacts: ArtifactsSection | undefined;
   try {
@@ -188,7 +190,7 @@ async function main(): Promise<number> {
     usage,
     traces,
     stats,
-    debug: optional("INFER_LOGGING_DEBUG") === "true",
+    debug,
     ...(artifacts ? { artifacts } : {}),
   });
 
@@ -515,7 +517,7 @@ function runInferCommand(subcommand: string): string {
     if (process.env["INFER_NO_COLOR"] === "true") args.push("--no-colors");
     const result = spawnSync("infer", args, {
       encoding: "utf8",
-      timeout: 10_000,
+      timeout: INFER_COMMAND_TIMEOUT_MS,
       stdio: ["ignore", "pipe", "pipe"],
     });
     if (result.status !== 0 || !result.stdout?.trim()) return "";
