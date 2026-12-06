@@ -1,3 +1,18 @@
+## [0.60.1](https://github.com/inference-gateway/infer-action/compare/v0.60.0...v0.60.1) (2026-12-06)
+
+### Maintenance
+
+* **deps:** bump default CLI version to v0.270.2 ([#508](https://github.com/inference-gateway/infer-action/issues/508)) ([65a5875](https://github.com/inference-gateway/infer-action/commit/65a5875f2068c8eb45e3ad5e88591ba73348e26c))
+* **deps:** bump flox dependencies to latest ([#497](https://github.com/inference-gateway/infer-action/issues/497)) ([2d817b3](https://github.com/inference-gateway/infer-action/commit/2d817b3b82ad6be8daad632ba953e8d6add87568))
+
+### Refactoring
+
+* **otel:** bump collector to 0.166.0 and use otlp_http ([#506](https://github.com/inference-gateway/infer-action/issues/506)) ([f4076b0](https://github.com/inference-gateway/infer-action/commit/f4076b0b07ce58bc72c76853bd07932413108fc1)), closes [#502](https://github.com/inference-gateway/infer-action/issues/502)
+* **prelude:** share positive integer env var parsing ([#507](https://github.com/inference-gateway/infer-action/issues/507)) ([a2af15c](https://github.com/inference-gateway/infer-action/commit/a2af15c306931d71d8cf5b9157d8953d9d33aa75))
+* **report:** derive cooking comment presence from its id ([#504](https://github.com/inference-gateway/infer-action/issues/504)) ([db26017](https://github.com/inference-gateway/infer-action/commit/db26017e84219adc87fc7495ce1771f08246b896)), closes [#498](https://github.com/inference-gateway/infer-action/issues/498)
+* **report:** skip infer traces and stats when debug is off ([#503](https://github.com/inference-gateway/infer-action/issues/503)) ([3ddf5de](https://github.com/inference-gateway/infer-action/commit/3ddf5dea933ebe1e5005b04371a151e538e08710))
+* **runner:** drop unread result step output ([#505](https://github.com/inference-gateway/infer-action/issues/505)) ([2220b35](https://github.com/inference-gateway/infer-action/commit/2220b35537c268f892dde9b4fdee878683297651)), closes [#500](https://github.com/inference-gateway/infer-action/issues/500)
+
 ## [0.60.0](https://github.com/inference-gateway/infer-action/compare/v0.59.13...v0.60.0) (2026-12-05)
 
 ### Features
