@@ -6,6 +6,8 @@ import {
   TODOS_PATH,
   loadContextOrFallback,
   optional,
+  positiveIntEnv,
+  readCookingCommentId,
   required,
 } from "../src/prelude.js";
 
@@ -54,6 +56,30 @@ describe("optional", () => {
   test("defaults to empty string when missing", () => {
     delete process.env["PRELUDE_TEST_VAR"];
     expect(optional("PRELUDE_TEST_VAR")).toBe("");
+  });
+});
+
+describe("positiveIntEnv", () => {
+  test.each([
+    ["absent", undefined, 0],
+    ["empty", "", 0],
+    ["non-numeric", "abc", 0],
+    ["zero", "0", 0],
+    ["negative", "-5", 0],
+    ["overflowing", "9".repeat(400), 0],
+    ["valid", "42", 42],
+    ["valid with trailing garbage", "42abc", 42],
+  ])("%s reads as expected", (_label, value, expected) => {
+    expect(positiveIntEnv({ N: value }, "N")).toBe(expected);
+  });
+});
+
+describe("readCookingCommentId", () => {
+  test("reads a valid id and treats garbage as absent", () => {
+    process.env["INFER_COOKING_COMMENT_ID"] = "123";
+    expect(readCookingCommentId()).toBe(123);
+    process.env["INFER_COOKING_COMMENT_ID"] = "nope";
+    expect(readCookingCommentId()).toBe(0);
   });
 });
 

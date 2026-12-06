@@ -29,13 +29,21 @@ export function optional(name: string): string {
   return process.env[name] ?? "";
 }
 
+// A positive base-10 integer id or count from `env[name]`, with 0 meaning
+// absent - a missing, non-numeric or non-positive value reads as 0, so callers
+// branch on `n > 0` instead of restating the parse rule.
+export function positiveIntEnv(
+  env: Record<string, string | undefined>,
+  name: string,
+): number {
+  const n = Number.parseInt(env[name] ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 // The cooking comment id, with 0 meaning absent - shared by the runner (plan
 // zone) and the report (result zone) so both read the env var identically.
-// Garbage or non-positive values read as absent; callers branch on `id > 0`.
 export function readCookingCommentId(): number {
-  const raw = optional("INFER_COOKING_COMMENT_ID");
-  const id = raw ? Number.parseInt(raw, 10) : 0;
-  return Number.isFinite(id) && id > 0 ? id : 0;
+  return positiveIntEnv(process.env, "INFER_COOKING_COMMENT_ID");
 }
 
 export interface EntryBoot {

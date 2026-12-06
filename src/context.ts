@@ -3,6 +3,7 @@ import type {
   GithubReader,
   IssueCommentSummary,
 } from "./github.js";
+import { positiveIntEnv } from "./prelude.js";
 
 export type TaskContext = IssueContext | PullRequestContext | DirectContext;
 
@@ -116,7 +117,7 @@ export function loadFallbackContext(env: Env): TaskContext {
     const trigger = reviewComment ? parseTriggeringComment(env) : undefined;
     return {
       kind: "pull_request",
-      prNumber: Number.parseInt(env["INFER_ISSUE_NUMBER"] ?? "0", 10) || 0,
+      prNumber: positiveIntEnv(env, "INFER_ISSUE_NUMBER"),
       prTitle: "(dry-run: PR title unavailable)",
       prBody: "",
       headRef: "(unknown)",
@@ -141,7 +142,7 @@ export function loadFallbackContext(env: Env): TaskContext {
   }
   return {
     kind: "issue",
-    issueNumber: Number.parseInt(env["INFER_ISSUE_NUMBER"] ?? "0", 10) || 0,
+    issueNumber: positiveIntEnv(env, "INFER_ISSUE_NUMBER"),
     issueTitle: env["INFER_ISSUE_TITLE"] ?? "",
     issueBody: env["INFER_ISSUE_BODY"] ?? "",
   };
@@ -253,13 +254,7 @@ async function loadPullRequestContext(
     throw new Error("Missing or invalid INFER_ISSUE_NUMBER for PR context");
   }
 
-  const triggeringCommentId = Number.parseInt(
-    env["INFER_TRIGGERING_COMMENT_ID"] ?? "",
-    10,
-  );
-  const triggerId = Number.isFinite(triggeringCommentId)
-    ? triggeringCommentId
-    : 0;
+  const triggerId = positiveIntEnv(env, "INFER_TRIGGERING_COMMENT_ID");
 
   const reviewComment = parseReviewComment(env);
   const [pr, listed] = await Promise.all([
@@ -297,16 +292,13 @@ async function loadPullRequestContext(
 function parseReviewComment(env: Env): ReviewCommentFocus | undefined {
   const path = (env["INFER_REVIEW_COMMENT_PATH"] ?? "").trim();
   if (!path) return undefined;
-  const line = Number.parseInt(env["INFER_REVIEW_COMMENT_LINE"] ?? "", 10);
-  const startLine = Number.parseInt(
-    env["INFER_REVIEW_COMMENT_START_LINE"] ?? "",
-    10,
-  );
+  const line = positiveIntEnv(env, "INFER_REVIEW_COMMENT_LINE");
+  const startLine = positiveIntEnv(env, "INFER_REVIEW_COMMENT_START_LINE");
   return {
     path,
     diffHunk: env["INFER_REVIEW_COMMENT_DIFF_HUNK"] ?? "",
-    ...(Number.isFinite(line) ? { line } : {}),
-    ...(Number.isFinite(startLine) ? { startLine } : {}),
+    ...(line ? { line } : {}),
+    ...(startLine ? { startLine } : {}),
   };
 }
 
@@ -319,12 +311,9 @@ async function loadReviewThreadComments(
   prNumber: number,
   triggerId: number,
 ): Promise<PrComment[]> {
-  const rootId = Number.parseInt(
-    env["INFER_REVIEW_COMMENT_IN_REPLY_TO"] ?? "",
-    10,
-  );
+  const rootId = positiveIntEnv(env, "INFER_REVIEW_COMMENT_IN_REPLY_TO");
   const comments: PrComment[] = [];
-  if (Number.isFinite(rootId) && rootId > 0) {
+  if (rootId) {
     const all = await github.listReviewComments(prNumber);
     for (const c of all) {
       if (c.id === rootId || c.inReplyToId === rootId) {
@@ -347,11 +336,10 @@ function withTrigger(comments: PrComment[], env: Env): PrComment[] {
 }
 
 function parseTriggeringComment(env: Env): TriggeringComment | undefined {
-  const idRaw = env["INFER_TRIGGERING_COMMENT_ID"] ?? "";
+  const id = positiveIntEnv(env, "INFER_TRIGGERING_COMMENT_ID");
   const body = env["INFER_TRIGGERING_COMMENT_BODY"] ?? "";
   const author = env["INFER_TRIGGERING_COMMENT_AUTHOR"] ?? "";
-  const id = Number.parseInt(idRaw, 10);
-  if (!Number.isFinite(id) || id <= 0) return undefined;
+  if (!id) return undefined;
   if (!body.trim()) return undefined;
   return { id, body, author };
 }
