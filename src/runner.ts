@@ -20,6 +20,7 @@ import {
   bootEntry,
   loadContextOrFallback,
   optional,
+  positiveIntEnv,
   readCookingCommentId,
   required,
 } from "./prelude.js";
@@ -115,10 +116,12 @@ async function main(): Promise<number> {
     asksForDemo(ctx);
   const remindersYaml = resolveRemindersYaml(remindersConfig, ctx, {
     enableGitOps: writable,
-    maxTurns: Number.parseInt(optional("INFER_AGENT_MAX_TURNS"), 10) || 0,
+    maxTurns: positiveIntEnv(process.env, "INFER_AGENT_MAX_TURNS"),
     recordDemo,
-    maxDurationMinutes:
-      Number.parseInt(optional("INFER_AGENT_MAX_DURATION_MINUTES"), 10) || 0,
+    maxDurationMinutes: positiveIntEnv(
+      process.env,
+      "INFER_AGENT_MAX_DURATION_MINUTES",
+    ),
   });
 
   const bashAllowAppend = composeBashAllowAppend(

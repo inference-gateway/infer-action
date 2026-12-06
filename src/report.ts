@@ -12,6 +12,7 @@ import {
   bootEntry,
   loadContextOrFallback,
   optional,
+  positiveIntEnv,
   readCookingCommentId,
 } from "./prelude.js";
 import {
@@ -46,8 +47,7 @@ const MAX_EMBED_BYTES = 5 * BYTES_PER_MB;
 
 async function main(): Promise<number> {
   const { dryRun, enableGitOps, redactor, github } = bootEntry();
-  const issueNumberStr = optional("INFER_ISSUE_NUMBER");
-  const issueNumber = issueNumberStr ? Number.parseInt(issueNumberStr, 10) : 0;
+  const issueNumber = positiveIntEnv(process.env, "INFER_ISSUE_NUMBER");
   const cookingCommentId = readCookingCommentId();
   const hasCookingComment = cookingCommentId > 0;
   const runMeta = readRunMeta(
