@@ -316,19 +316,11 @@ async function main(): Promise<number> {
   if (exitCode === MAX_TURNS_EXIT_CODE || exitCode === TIME_BUDGET_EXIT_CODE) {
     const limit =
       exitCode === MAX_TURNS_EXIT_CODE ? "turn limit" : "time budget";
-    setOutput("result", `Agent stopped early (reached the ${limit})`);
     console.error(
       `[runner] agent reached the ${limit}; the salvage step will recover any unpushed work and the report renders a stopped-early status`,
     );
     return 0;
   }
-
-  setOutput(
-    "result",
-    exitCode === 0
-      ? "Agent completed successfully"
-      : `Agent failed with exit code ${exitCode}`,
-  );
 
   return exitCode;
 }
