@@ -78,12 +78,7 @@ async function main(): Promise<number> {
   if (enableGitOps) {
     try {
       if (salvagedPrUrl) {
-        prUrl = await linkPr(
-          github,
-          salvagedPrUrl,
-          hasCookingComment,
-          cookingCommentId,
-        );
+        prUrl = await linkPr(github, salvagedPrUrl, cookingCommentId);
       } else {
         const ctx = await loadContextOrFallback(process.env, github, {
           stepName: "report",
@@ -91,7 +86,6 @@ async function main(): Promise<number> {
         prUrl = await linkAgentPr({
           github,
           cookingCommentId,
-          hasCookingComment,
           dryRun,
           canBackfill: ctx.kind === "issue" || ctx.kind === "direct",
           issueNumber: ctx.kind === "issue" ? ctx.issueNumber : undefined,

@@ -10,12 +10,7 @@ describe("linkPr", () => {
     const updateZone = mock(async () => {});
     const github = { updateZone } as unknown as GithubClient;
 
-    const url = await linkPr(
-      github,
-      "https://github.com/o/r/pull/7",
-      true,
-      123,
-    );
+    const url = await linkPr(github, "https://github.com/o/r/pull/7", 123);
 
     expect(url).toBe("https://github.com/o/r/pull/7");
     expect(updateZone).toHaveBeenCalledWith(
@@ -29,7 +24,7 @@ describe("linkPr", () => {
     const updateZone = mock(async () => {});
     const github = { updateZone } as unknown as GithubClient;
 
-    const url = await linkPr(github, "https://github.com/o/r/pull/9", false, 0);
+    const url = await linkPr(github, "https://github.com/o/r/pull/9", 0);
 
     expect(url).toBe("https://github.com/o/r/pull/9");
     expect(updateZone).not.toHaveBeenCalled();
