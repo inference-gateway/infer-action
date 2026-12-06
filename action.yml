@@ -1276,7 +1276,7 @@ runs:
         fi
 
         CFG="$RUNNER_TEMP/otel-collector.yaml"
-        TRACE_SINKS="otlphttp/cli"
+        TRACE_SINKS="otlp_http/cli"
         OTHER_SINKS="debug"
         {
           cat <<'COLLECTOR_EOF'
@@ -1287,13 +1287,13 @@ runs:
                 endpoint: 0.0.0.0:4318
         exporters:
           debug: {}
-          otlphttp/cli:
+          otlp_http/cli:
             endpoint: http://localhost:4319
             retry_on_failure:
               enabled: true
         COLLECTOR_EOF
           if [[ -n "$OTEL_REMOTE_ENDPOINT" ]]; then
-            echo "  otlphttp/remote:"
+            echo "  otlp_http/remote:"
             echo "    endpoint: ${OTEL_REMOTE_ENDPOINT}"
             if [[ -n "$OTEL_REMOTE_HEADERS" ]]; then
               echo "    headers:"
@@ -1302,8 +1302,8 @@ runs:
                 echo "      ${h%%=*}: \"${h#*=}\""
               done
             fi
-            TRACE_SINKS="otlphttp/cli, otlphttp/remote"
-            OTHER_SINKS="debug, otlphttp/remote"
+            TRACE_SINKS="otlp_http/cli, otlp_http/remote"
+            OTHER_SINKS="debug, otlp_http/remote"
           fi
           cat <<COLLECTOR_EOF
         service:
@@ -1322,7 +1322,7 @@ runs:
 
         if ! docker run -d --name infer-otel-collector --network host \
             -v "$CFG:/etc/otelcol-contrib/config.yaml:ro" \
-            otel/opentelemetry-collector-contrib:0.130.0; then
+            otel/opentelemetry-collector-contrib:0.166.0; then
           echo "::warning::failed to start the OTel collector; continuing without it."
           exit 0
         fi
