@@ -1,3 +1,13 @@
+## [0.60.3](https://github.com/inference-gateway/infer-action/compare/v0.60.2...v0.60.3) (2026-12-07)
+
+### Maintenance
+
+* **deps:** bump actions/setup-node ([#512](https://github.com/inference-gateway/infer-action/issues/512)) ([8cb5e15](https://github.com/inference-gateway/infer-action/commit/8cb5e158f92b946c26cbf6f1f9b716e07956362a))
+
+### Continuous Integration
+
+* **release:** bump semantic-release to 26.0.1 on node 26 ([#513](https://github.com/inference-gateway/infer-action/issues/513)) ([b4f5673](https://github.com/inference-gateway/infer-action/commit/b4f56731d1d42a3461543dd4af8c90d3b7282ca3))
+
 ## [0.60.2](https://github.com/inference-gateway/infer-action/compare/v0.60.1...v0.60.2) (2026-12-07)
 
 ### Continuous Integration
