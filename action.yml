@@ -1864,7 +1864,7 @@ runs:
       id: setup-rust
       if: steps.check-trigger.outputs.triggered == 'true' && contains(inputs.languages, 'rust')
 
-    - uses: actions/setup-node@v7.1.0
+    - uses: actions/setup-node@v7.2.0
       id: setup-node
       if: steps.check-trigger.outputs.triggered == 'true' && (contains(inputs.languages, 'node') || contains(inputs.languages, 'typescript'))
       with:
