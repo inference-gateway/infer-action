@@ -1,3 +1,9 @@
+## [0.60.2](https://github.com/inference-gateway/infer-action/compare/v0.60.1...v0.60.2) (2026-12-07)
+
+### Continuous Integration
+
+* drop unused GITHUB_TOKEN write scopes in release workflows ([#511](https://github.com/inference-gateway/infer-action/issues/511)) ([7f46db9](https://github.com/inference-gateway/infer-action/commit/7f46db94c2efa9dff2236e945a9d94405a3e9f4e)), closes [#510](https://github.com/inference-gateway/infer-action/issues/510)
+
 ## [0.60.1](https://github.com/inference-gateway/infer-action/compare/v0.60.0...v0.60.1) (2026-12-06)
 
 ### Maintenance
