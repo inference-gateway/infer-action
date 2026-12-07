@@ -1,3 +1,9 @@
+## [0.60.4](https://github.com/inference-gateway/infer-action/compare/v0.60.3...v0.60.4) (2026-12-07)
+
+### Maintenance
+
+* **deps:** bump default CLI version to v0.270.3 ([#514](https://github.com/inference-gateway/infer-action/issues/514)) ([32c9b98](https://github.com/inference-gateway/infer-action/commit/32c9b98ac68267c6b1701fe096556a03e256dea7))
+
 ## [0.60.3](https://github.com/inference-gateway/infer-action/compare/v0.60.2...v0.60.3) (2026-12-07)
 
 ### Maintenance
