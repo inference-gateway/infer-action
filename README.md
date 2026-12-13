@@ -92,6 +92,33 @@ jobs:
     google-api-key: ${{ secrets.GOOGLE_API_KEY }}
 ```
 
+### Self-hosted models
+
+Ollama and llama.cpp take a server URL instead of an API key. The CLI runs its gateway as a binary on
+the runner, so the URL must be reachable from the runner: a public endpoint, a self-hosted runner on
+the same network, or a server started inside the job. Both URLs end in `/v1`.
+
+```yaml
+- uses: inference-gateway/infer-action@main
+  with:
+    github-token: ${{ secrets.GITHUB_TOKEN }}
+    model: ollama/qwen3:1.7b
+    ollama-api-url: http://localhost:11434/v1
+```
+
+```yaml
+- uses: inference-gateway/infer-action@main
+  with:
+    github-token: ${{ secrets.GITHUB_TOKEN }}
+    model: llamacpp/qwen3-8b
+    llamacpp-api-url: ${{ secrets.LLAMACPP_API_URL }}
+    llamacpp-api-key: ${{ secrets.LLAMACPP_API_KEY }}
+```
+
+`llamacpp-api-key` is only needed when the llama.cpp server was started with `--api-key`. Leave it
+unset for an open server. [`examples/with-ollama.yml`](examples/with-ollama.yml) starts Ollama as a
+service container, pulls a model, and runs the agent with no provider key.
+
 ### Custom Trigger Phrase
 
 By default, the action triggers on `@infer`. You can customize this:
@@ -1425,11 +1452,28 @@ The complete workflow is [`examples/with-time-budget.yml`](examples/with-time-bu
 
 ## Supported Models
 
-- **Anthropic**: `anthropic/claude-opus-5`, `anthropic/claude-opus-5-5`, etc.
-- **DeepSeek**: `deepseek/deepseek-v4-flash`, `deepseek/deepseek-v4-pro`
-- **OpenAI**: `openai/gpt-5`, `openai/gpt-5-mini`
-- **Google**: `google/gemini-3-pro`, `google/gemini-3-flash`
-- **Moonshot**: `moonshot/kimi-k2`, `moonshot/kimi-k2-thinking`, `moonshot/moonshot-v1-128k`
+Models use the `provider/model` format. Each prefix below needs the matching input from the
+[Inputs](#inputs) table.
+
+| Provider     | Prefix          | Input                                     | Example model                |
+| ------------ | --------------- | ----------------------------------------- | ---------------------------- |
+| Anthropic    | `anthropic/`    | `anthropic-api-key`                       | `anthropic/claude-opus-5-5`  |
+| Cloudflare   | `cloudflare/`   | `cloudflare-api-key`                      | -                            |
+| Cohere       | `cohere/`       | `cohere-api-key`                          | -                            |
+| DeepSeek     | `deepseek/`     | `deepseek-api-key`                        | `deepseek/deepseek-v4-flash` |
+| Google       | `google/`       | `google-api-key`                          | `google/gemini-3-pro`        |
+| Groq         | `groq/`         | `groq-api-key`                            | -                            |
+| llama.cpp    | `llamacpp/`     | `llamacpp-api-url` (+ `llamacpp-api-key`) | `llamacpp/qwen3-8b`          |
+| MiniMax      | `minimax/`      | `minimax-api-key`                         | -                            |
+| Mistral      | `mistral/`      | `mistral-api-key`                         | -                            |
+| Moonshot     | `moonshot/`     | `moonshot-api-key`                        | `moonshot/kimi-k2`           |
+| Nvidia       | `nvidia/`       | `nvidia-api-key`                          | -                            |
+| Ollama       | `ollama/`       | `ollama-api-url`                          | `ollama/qwen3:1.7b`          |
+| Ollama Cloud | `ollama_cloud/` | `ollama-cloud-api-key`                    | `ollama_cloud/glm-5.3-flash` |
+| OpenAI       | `openai/`       | `openai-api-key`                          | `openai/gpt-5`               |
+| Zai          | `zai/`          | `zai-api-key`                             | -                            |
+
+Self-hosted servers are covered in [Self-hosted models](#self-hosted-models).
 
 ## Security Best Practices
 
