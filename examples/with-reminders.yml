@@ -50,7 +50,7 @@ jobs:
           direct-prompt: ${{ inputs.prompt }}
           enable-git-operations: "${{ inputs.enable_git || 'true' }}"
           # Your reminders YAML becomes the base of the config the action hands the
-          # CLI needs (>= v0.130.0): the action's own reminders are APPENDED to your
+          # CLI (needs CLI >= v0.130.0): the action's own reminders are APPENDED to your
           # `reminders:` list, and an entry with the same name REPLACES the action's.
           reminders-config: |
             enabled: true
@@ -66,11 +66,8 @@ jobs:
                 text: <system-reminder>Before committing, run the repo's lint and test tasks and fix every failure.</system-reminder>
               # Same name as one of the action's built-ins, so this REPLACES it - it
               # re-states the keep-your-plan-current guidance the built-in carries and
-              # adds this repo's house rule. Entry schema: {name, hook, trigger,
-              # interval?, threshold?, text} with hooks pre_session, pre_stream,
-              # post_stream, pre_tool, post_tool, pre_queue_drain, post_queue_drain,
-              # post_session; triggers always, interval, turns_before_max,
-              # elapsed_minutes, once, on_failure.
+              # adds this repo's house rule. For the full entry schema, hooks and
+              # triggers see the README "Custom Reminders" section.
               - name: infer-action-context
                 hook: pre_stream
                 trigger: interval
