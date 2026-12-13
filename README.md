@@ -671,17 +671,23 @@ On top of that baseline:
 > command/pattern lists - the CLI now owns the read-only baseline. Move everything you used to
 > append into the single **`bash-allow-append`** input, and rewrite each entry as a **regex
 > anchored to the whole command**: a bare command name no longer matches its arguments, so
-> `npm` becomes `npm( .*)?` and `^npm .*` becomes `npm( .*)?`. To _replace_ the CLI baseline
-> (rather than append to it), configure the CLI's `.infer/config.yaml` directly.
+> `npm` becomes `npm( .*)?` and `^npm .*` becomes `npm( .*)?`. The baseline itself is
+> `tools.bash.mode.all.allow` in `~/.infer/tools.yaml` on the runner. The CLI reads the tools
+> policy only from that file - there is no project-level `.infer/` override, so a checked-out
+> repository can never widen or replace it. `bash-allow-append` maps to
+> `INFER_TOOLS_BASH_ALLOW_APPEND`, which can only append.
 
 **Security notes:**
 
 - Only allow commands you trust the agent to run.
 - Entries are evaluated as regex (comma- or newline-separated - no commas _inside_ a single
   pattern).
-- The CLI rejects command chaining, redirects, command substitution, and environment-variable
-  expansion in allowed commands, so an allow entry cannot be widened via `;` / `&&` / `$()` /
-  `>`.
+- The CLI's clean-command guard rejects pipes and chaining (`|`, `;`, `&&`), command
+  substitution (`$()`, backticks), and file-writing redirects (`>`, `>>`, `&>file`) before
+  matching, so an allow entry cannot be widened that way. Benign redirects (`2>&1`,
+  `>/dev/null`) are stripped and allowed. `$VAR` expansion is rejected only in printing or
+  publishing commands (`echo`, `printf`, `gh issue/pr create|comment|edit`) - `ls $DIR` is
+  allowed.
 
 **Example appends:**
 
