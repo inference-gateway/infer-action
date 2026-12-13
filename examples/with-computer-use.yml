@@ -1,0 +1,53 @@
+# Run: copy into .github/workflows/, then gh workflow run with-computer-use.yml -f prompt="Open galculator with DISPLAY=:99 from the demo shell, compute 12 * 34 by clicking its buttons, and report the result it shows"
+name: Infer Agent (computer use)
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Task for the agent
+        required: false
+        default: ""
+  issues:
+    types:
+      - opened
+  issue_comment:
+    types:
+      - created
+
+permissions:
+  issues: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  infer:
+    # computer-use gives every run an unrestricted shell on the runner, so only
+    # trusted authors may trigger it. workflow_dispatch already needs write access.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/create-github-app-token@v3.2.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - uses: inference-gateway/infer-action@main
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          github-app-slug: ${{ steps.app-token.outputs.app-slug }}
+          model: ollama_cloud/glm-5.3-flash
+          direct-prompt: ${{ inputs.prompt }}
+          computer-use: "true"
+          apt: galculator
+          vision-model: anthropic/claude-haiku-4-5-20251001
+          ollama-cloud-api-key: ${{ secrets.OLLAMA_CLOUD_API_KEY }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

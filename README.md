@@ -1079,6 +1079,21 @@ in the comment, so keep `upload-artifacts` enabled (the default).
 > persisted by `actions/checkout`. Only enable it on workflows whose triggers
 > you trust.
 
+Gate the job so only trusted authors can trigger it (`workflow_dispatch`
+already needs write access):
+
+```yaml
+jobs:
+  infer:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.issue.author_association)
+```
+
+[`examples/with-demo-recording.yml`](examples/with-demo-recording.yml) is a
+complete workflow with this gate.
+
 To demo a desktop GUI app, also set `computer-use: "true"`. It gives the agent
 the CLI's Computer tool (screenshot, click, type, key) on the same display, so
 it can open the app with `DISPLAY=:99` from the demo shell and click through
@@ -1088,7 +1103,11 @@ element name and those apps start without the accessibility-bus stall. Apps
 without an AT-SPI tree still need screenshots, so use a vision-capable model or
 set `vision-model`. `computer-use` also works without `record-demo`, for GUI work
 that needs no recording. Because the Computer tool can type into the xterm, it
-gives **every** run an unrestricted shell, not only runs that asked for a demo.
+gives **every** run an unrestricted shell, not only runs that asked for a demo,
+so use the same trusted-author `if:` gate.
+[`examples/with-computer-use.yml`](examples/with-computer-use.yml) wires
+`computer-use`, `apt` for a GTK3 app, and `vision-model` with its provider key
+behind that gate.
 
 ## Dry-run / Local Testing
 
