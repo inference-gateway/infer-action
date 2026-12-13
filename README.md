@@ -180,17 +180,17 @@ review.
     review-inline: true
 ```
 
-The review is only submitted for a whole-PR run: subscribe to `issue_comment`
-(PR conversation comment) and/or `pull_request_review` (submitted review body)
-
-- both give the run the `pull_request` context the report step requires - and
-  make the request a review request (`/review`, or `review` as the verb right
-  after the trigger phrase, e.g. `@infer review this PR`). A ping on an inline
-  `pull_request_review_comment` stays focused on its own thread, and a
-  direct-prompt (`workflow_dispatch`) run has no PR context, so `review-inline`
-  is inert for both. See
-  [`examples/with-inline-review.yml`](examples/with-inline-review.yml) for a
-  complete workflow.
+The review is submitted for any review-mode run in a PR context. Trigger from
+`issue_comment` (PR conversation comment), `pull_request_review` (submitted
+review body), or `pull_request_review_comment` (inline review comment) - all
+three give the run the `pull_request` context the report step requires. Then
+make the request a review request (`/review`, or `review` as the verb right
+after the trigger phrase, e.g. `@infer review this PR`). For an inline review
+comment trigger the submitted review links back to the reply in that thread.
+`review-inline` does nothing for runs that are not in review mode and for
+direct-prompt (`workflow_dispatch`) runs, which have no PR context. See
+[`examples/with-inline-review.yml`](examples/with-inline-review.yml) for a
+complete workflow.
 
 ### Limiting Agent Iterations
 
