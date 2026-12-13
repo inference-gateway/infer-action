@@ -27,6 +27,8 @@ secrets to taste.
 | [`with-task-templates.yml`](with-task-templates.yml)   | Task template overrides (`task-issue` / `task-pr`) built from the bundled templates                                                                        |
 | [`with-time-budget.yml`](with-time-budget.yml)         | `time-budget-minutes` + job `timeout-minutes`, and reading the action `outputs` (`id:` + follow-up step)                                                   |
 | [`with-ollama.yml`](with-ollama.yml)                   | A self-hosted model with no provider key: an Ollama service container plus `ollama-api-url`                                                                |
+| [`with-computer-use.yml`](with-computer-use.yml)       | `computer-use` driving a GTK3 app (`apt`) with `vision-model`, gated to trusted authors                                                                    |
+| [`with-demo-recording.yml`](with-demo-recording.yml)   | `record-demo` with the default `upload-artifacts`, gated to trusted authors                                                                                |
 
 ## Testing locally with `act`
 

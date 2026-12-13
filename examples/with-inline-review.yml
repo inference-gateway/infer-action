@@ -2,15 +2,15 @@
 name: Infer Agent (inline review)
 
 # Whole-PR inline review (review-inline: true) needs a PR-context run:
-#   - Trigger from the PR conversation - a PR conversation comment
-#     (issue_comment) or a submitted review (pull_request_review) sets
-#     context_kind=pull_request, which both the system prompt and the report
-#     step require before a real PR review is submitted.
+#   - Trigger from a PR conversation comment (issue_comment), a submitted
+#     review (pull_request_review), or an inline review comment
+#     (pull_request_review_comment). All three set context_kind=pull_request,
+#     which both the system prompt and the report step require before a real
+#     PR review is submitted.
 #   - Ask for review mode: "/review", or "review" as the verb right after the
 #     trigger phrase (e.g. comment "@infer review this PR").
-# A bare ping on an inline review comment (pull_request_review_comment) stays
-# focused on its own thread, and direct-prompt runs (workflow_dispatch) have no
-# PR context - review-inline is inert for both.
+# review-inline does nothing for runs that are not in review mode and for
+# direct-prompt runs (workflow_dispatch), which have no PR context.
 
 on:
   issue_comment:

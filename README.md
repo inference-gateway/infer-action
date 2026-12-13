@@ -47,6 +47,11 @@ on:
     types:
       - submitted
 
+permissions:
+  issues: write
+  contents: write
+  pull-requests: write
+
 jobs:
   run-agent:
     runs-on: ubuntu-24.04
@@ -207,17 +212,17 @@ review.
     review-inline: true
 ```
 
-The review is only submitted for a whole-PR run: subscribe to `issue_comment`
-(PR conversation comment) and/or `pull_request_review` (submitted review body)
-
-- both give the run the `pull_request` context the report step requires - and
-  make the request a review request (`/review`, or `review` as the verb right
-  after the trigger phrase, e.g. `@infer review this PR`). A ping on an inline
-  `pull_request_review_comment` stays focused on its own thread, and a
-  direct-prompt (`workflow_dispatch`) run has no PR context, so `review-inline`
-  is inert for both. See
-  [`examples/with-inline-review.yml`](examples/with-inline-review.yml) for a
-  complete workflow.
+The review is submitted for any review-mode run in a PR context. Trigger from
+`issue_comment` (PR conversation comment), `pull_request_review` (submitted
+review body), or `pull_request_review_comment` (inline review comment) - all
+three give the run the `pull_request` context the report step requires. Then
+make the request a review request (`/review`, or `review` as the verb right
+after the trigger phrase, e.g. `@infer review this PR`). For an inline review
+comment trigger the submitted review links back to the reply in that thread.
+`review-inline` does nothing for runs that are not in review mode and for
+direct-prompt (`workflow_dispatch`) runs, which have no PR context. See
+[`examples/with-inline-review.yml`](examples/with-inline-review.yml) for a
+complete workflow.
 
 ### Limiting Agent Iterations
 
@@ -698,17 +703,23 @@ On top of that baseline:
 > command/pattern lists - the CLI now owns the read-only baseline. Move everything you used to
 > append into the single **`bash-allow-append`** input, and rewrite each entry as a **regex
 > anchored to the whole command**: a bare command name no longer matches its arguments, so
-> `npm` becomes `npm( .*)?` and `^npm .*` becomes `npm( .*)?`. To _replace_ the CLI baseline
-> (rather than append to it), configure the CLI's `.infer/config.yaml` directly.
+> `npm` becomes `npm( .*)?` and `^npm .*` becomes `npm( .*)?`. The baseline itself is
+> `tools.bash.mode.all.allow` in `~/.infer/tools.yaml` on the runner. The CLI reads the tools
+> policy only from that file - there is no project-level `.infer/` override, so a checked-out
+> repository can never widen or replace it. `bash-allow-append` maps to
+> `INFER_TOOLS_BASH_ALLOW_APPEND`, which can only append.
 
 **Security notes:**
 
 - Only allow commands you trust the agent to run.
 - Entries are evaluated as regex (comma- or newline-separated - no commas _inside_ a single
   pattern).
-- The CLI rejects command chaining, redirects, command substitution, and environment-variable
-  expansion in allowed commands, so an allow entry cannot be widened via `;` / `&&` / `$()` /
-  `>`.
+- The CLI's clean-command guard rejects pipes and chaining (`|`, `;`, `&&`), command
+  substitution (`$()`, backticks), and file-writing redirects (`>`, `>>`, `&>file`) before
+  matching, so an allow entry cannot be widened that way. Benign redirects (`2>&1`,
+  `>/dev/null`) are stripped and allowed. `$VAR` expansion is rejected only in printing or
+  publishing commands (`echo`, `printf`, `gh issue/pr create|comment|edit`) - `ls $DIR` is
+  allowed.
 
 **Example appends:**
 
@@ -1106,6 +1117,21 @@ in the comment, so keep `upload-artifacts` enabled (the default).
 > persisted by `actions/checkout`. Only enable it on workflows whose triggers
 > you trust.
 
+Gate the job so only trusted authors can trigger it (`workflow_dispatch`
+already needs write access):
+
+```yaml
+jobs:
+  infer:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.issue.author_association)
+```
+
+[`examples/with-demo-recording.yml`](examples/with-demo-recording.yml) is a
+complete workflow with this gate.
+
 To demo a desktop GUI app, also set `computer-use: "true"`. It gives the agent
 the CLI's Computer tool (screenshot, click, type, key) on the same display, so
 it can open the app with `DISPLAY=:99` from the demo shell and click through
@@ -1115,7 +1141,11 @@ element name and those apps start without the accessibility-bus stall. Apps
 without an AT-SPI tree still need screenshots, so use a vision-capable model or
 set `vision-model`. `computer-use` also works without `record-demo`, for GUI work
 that needs no recording. Because the Computer tool can type into the xterm, it
-gives **every** run an unrestricted shell, not only runs that asked for a demo.
+gives **every** run an unrestricted shell, not only runs that asked for a demo,
+so use the same trusted-author `if:` gate.
+[`examples/with-computer-use.yml`](examples/with-computer-use.yml) wires
+`computer-use`, `apt` for a GTK3 app, and `vision-model` with its provider key
+behind that gate.
 
 ## Dry-run / Local Testing
 
@@ -1167,6 +1197,10 @@ on:
   pull_request_review_comment:
     types:
       - created
+  pull_request_review:
+    types:
+      - submitted
+
 permissions:
   issues: write
   contents: write
