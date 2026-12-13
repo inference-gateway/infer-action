@@ -319,11 +319,13 @@ inputs:
       read-only baseline - file reads, read-only git/gh, and `gh project` (list/view/item-list/
       field-list) - so you no longer pass those. When git operations are enabled the action
       additionally appends the writes its PR workflow needs (git add/commit/push/checkout/
-      switch/fetch, restore/reset/stash, `gh pr create`, `gh pr ready`, and a `gh pr edit`
-      scoped to --title/--body/--body-file; never `gh pr merge`/`close`/`review`). Use this
+      switch/fetch, restore/reset/stash, `gh pr create`, `gh pr ready`, a `gh pr edit`
+      scoped to --title/--body/--body-file, an anonymous `gh api graphql` query, and the
+      `resolveReviewThread` mutation; never `gh pr merge`/`close`/`review`). Use this
       input to add project tooling. Each entry is anchored to the WHOLE command, so include
-      arguments explicitly, e.g. "npm( .*)?,pnpm( .*)?,go test( .*)?". To *replace* the baseline
-      (rather than append) configure the CLI's .infer/config.yaml directly.
+      arguments explicitly, e.g. "npm( .*)?,pnpm( .*)?,go test( .*)?". This can only append -
+      the baseline is `tools.bash.mode.all.allow` in ~/.infer/tools.yaml on the runner, and
+      the CLI has no project-level .infer/ override for it.
     required: false
     default: ""
 
