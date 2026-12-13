@@ -47,6 +47,11 @@ on:
     types:
       - submitted
 
+permissions:
+  issues: write
+  contents: write
+  pull-requests: write
+
 jobs:
   run-agent:
     runs-on: ubuntu-24.04
@@ -1140,6 +1145,10 @@ on:
   pull_request_review_comment:
     types:
       - created
+  pull_request_review:
+    types:
+      - submitted
+
 permissions:
   issues: write
   contents: write
