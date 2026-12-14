@@ -1,4 +1,3 @@
-# Run: copy into .github/workflows/, then gh workflow run with-ollama.yml -f prompt="Explain the build setup"
 name: Infer Agent (self-hosted Ollama)
 
 on:
