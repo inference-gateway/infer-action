@@ -36,7 +36,6 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           model: ollama/qwen3:1.7b
-          # The CLI runs the gateway as a host binary, so localhost reaches the service port.
           ollama-api-url: http://localhost:11434/v1
           direct-prompt: ${{ inputs.prompt }}
           enable-git-operations: "false"
