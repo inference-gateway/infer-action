@@ -1,0 +1,40 @@
+name: Infer Agent (self-hosted Ollama)
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Task for the agent
+        required: true
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  infer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      ollama:
+        image: ollama/ollama
+        ports:
+          - 11434:11434
+        env:
+          OLLAMA_CONTEXT_LENGTH: "16384"
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Pull the model
+        run: curl -fsS --retry 10 --retry-connrefused http://localhost:11434/api/pull -d '{"model":"qwen3:1.7b","stream":false}'
+
+      - uses: inference-gateway/infer-action@main
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          model: ollama/qwen3:1.7b
+          ollama-api-url: http://localhost:11434/v1
+          direct-prompt: ${{ inputs.prompt }}
+          enable-git-operations: "false"
+          max-turns: 10
