@@ -23,7 +23,6 @@ jobs:
         ports:
           - 11434:11434
         env:
-          # The agent's system prompt and tool schemas overflow Ollama's 4k default context.
           OLLAMA_CONTEXT_LENGTH: "16384"
 
     steps:
