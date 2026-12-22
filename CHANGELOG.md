@@ -1,3 +1,18 @@
+## [0.60.5](https://github.com/inference-gateway/infer-action/compare/v0.60.4...v0.60.5) (2026-12-22)
+
+### Documentation
+
+* add computer-use and record-demo examples with trusted gate ([#523](https://github.com/inference-gateway/infer-action/issues/523)) ([d5831c8](https://github.com/inference-gateway/infer-action/commit/d5831c8b3492035c6a52a9d9fb5959d4824bc3d7))
+* add self-hosted model examples for ollama and llama.cpp ([#524](https://github.com/inference-gateway/infer-action/issues/524)) ([a43269c](https://github.com/inference-gateway/infer-action/commit/a43269c8a31e681b39454168d6dbbd1adea90611)), closes [#518](https://github.com/inference-gateway/infer-action/issues/518)
+* align bash allow-list docs with pinned CLI v0.270.3 ([#520](https://github.com/inference-gateway/infer-action/issues/520)) ([ef8a322](https://github.com/inference-gateway/infer-action/commit/ef8a322993986ca3264a261e371a8119a061185d))
+* describe review-inline for inline review-comment triggers ([#521](https://github.com/inference-gateway/infer-action/issues/521)) ([4f63f20](https://github.com/inference-gateway/infer-action/commit/4f63f20c1a9b741a78abe348c74f5494c8829f70))
+* fix quick start permissions and reminder example schema ([#522](https://github.com/inference-gateway/infer-action/issues/522)) ([d2c2bea](https://github.com/inference-gateway/infer-action/commit/d2c2bead4ae8b4cc338591da494f9d6ec204b82a)), closes [#517](https://github.com/inference-gateway/infer-action/issues/517)
+
+### Maintenance
+
+* **deps:** bump default CLI version to v0.276.3 ([#526](https://github.com/inference-gateway/infer-action/issues/526)) ([5b10fc4](https://github.com/inference-gateway/infer-action/commit/5b10fc440d6368acab422b34b79353db99cfc500))
+* **deps:** bump peter-evans/create-pull-request ([#525](https://github.com/inference-gateway/infer-action/issues/525)) ([96d7953](https://github.com/inference-gateway/infer-action/commit/96d79536d6d670dfe7a5dc7fedf1342df418d9cd))
+
 ## [0.60.4](https://github.com/inference-gateway/infer-action/compare/v0.60.3...v0.60.4) (2026-12-07)
 
 ### Maintenance
