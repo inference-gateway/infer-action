@@ -149,6 +149,15 @@ inputs:
     required: false
     default: ""
 
+  effort:
+    description: |-
+      Reasoning effort for models that expose one: none, minimal, low, medium,
+      high, xhigh or max (the CLI's agent.reasoning_effort). Each model takes
+      a subset of them, and none needs CLI >= v0.277.0. Empty (the default)
+      leaves the provider default in place.
+    required: false
+    default: ""
+
   custom-instructions:
     description: "Custom instructions to append to the default agent instructions (which include plan creation, progress tracking, file changes, and PR workflow)"
     required: false
@@ -1673,6 +1682,7 @@ runs:
         CONTEXT_KIND: ${{ steps.check-trigger.outputs.context_kind }}
         MAX_TURNS: ${{ inputs.max-turns }}
         TIME_BUDGET_MINUTES: ${{ inputs.time-budget-minutes }}
+        EFFORT: ${{ inputs.effort }}
         COMPACT_AUTO_AT: ${{ inputs.compact-auto-at }}
         SKILLS: ${{ inputs.skills }}
         PLUGINS: ${{ inputs.plugins }}
@@ -1715,6 +1725,7 @@ runs:
         printf '%-30s %s\n' "context:" "${CONTEXT_KIND:-direct}"
         printf '%-30s %s\n' "max-turns:" "${MAX_TURNS:-}"
         printf '%-30s %s\n' "time-budget-minutes:" "${TIME_BUDGET_MINUTES:-(off)}"
+        printf '%-30s %s\n' "effort:" "${EFFORT:-(provider default)}"
         printf '%-30s %s\n' "compact-auto-at:" "${COMPACT_AUTO_AT:-}"
         printf '%-30s %s\n' "enable-git-operations:" "${ENABLE_GIT_OPERATIONS:-}"
         printf '%-30s %s\n' "dry-run:" "${DRY_RUN:-}"
@@ -1931,6 +1942,7 @@ runs:
         INFER_CLI_VERSION: ${{ steps.install-cli.outputs.version }}
         INFER_AGENT_MAX_TURNS: ${{ inputs.max-turns }}
         INFER_AGENT_MAX_DURATION_MINUTES: ${{ inputs.time-budget-minutes || '0' }}
+        INFER_AGENT_REASONING_EFFORT: ${{ inputs.effort }}
         INFER_REPO: ${{ github.repository }}
         INFER_ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
         INFER_ISSUE_TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
