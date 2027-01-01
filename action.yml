@@ -1110,6 +1110,14 @@ runs:
         TARBALL="infer-linux-${ARCH}.tar.gz"
         STAGING="$RUNNER_TEMP/infer-cli-install"
         mkdir -p "$STAGING"
+        INSTALL_DIR=/usr/local/bin
+        if [[ ! -w "$INSTALL_DIR" ]]; then
+          INSTALL_DIR="$HOME/.local/bin"
+          mkdir -p "$INSTALL_DIR"
+          echo "$INSTALL_DIR" >> "$GITHUB_PATH"
+          export PATH="$INSTALL_DIR:$PATH"
+          echo "/usr/local/bin is not writable on this runner, installing infer into $INSTALL_DIR"
+        fi
         if gh release download "$VERSION" --repo inference-gateway/cli \
           --pattern "checksums.txt" --dir "$STAGING" --clobber; then
           gh release download "$VERSION" --repo inference-gateway/cli \
@@ -1125,14 +1133,14 @@ runs:
             exit 1
           fi
           echo "Checksum verified for $TARBALL (sha256: $ACTUAL)"
-          tar -xzf "$STAGING/$TARBALL" -C /usr/local/bin infer
+          tar -xzf "$STAGING/$TARBALL" -C "$INSTALL_DIR" infer
         else
           echo "::warning::Release $VERSION does not publish checksums.txt; downloading $TARBALL without integrity verification."
           if ! gh release download "$VERSION" --repo inference-gateway/cli \
-            --pattern "$TARBALL" --output - | tar -xzf - -C /usr/local/bin infer; then
+            --pattern "$TARBALL" --output - | tar -xzf - -C "$INSTALL_DIR" infer; then
             gh release download "$VERSION" --repo inference-gateway/cli \
-                  --pattern "infer-linux-${ARCH}" --output /usr/local/bin/infer --clobber
-            chmod +x /usr/local/bin/infer
+                  --pattern "infer-linux-${ARCH}" --output "$INSTALL_DIR/infer" --clobber
+            chmod +x "$INSTALL_DIR/infer"
           fi
         fi
         infer version
@@ -1636,11 +1644,24 @@ runs:
 
         echo "Persistent memory enabled: ${MEMORY_REPO} (branch: ${MEMORY_BRANCH:-main})"
 
-    - name: Setup Bun for action runtime
+    - name: Reuse a compatible Bun already on the runner
+      id: runner-bun
       if: steps.check-trigger.outputs.triggered == 'true'
+      shell: bash
+      run: |
+        PINNED="1.4.5"
+        echo "pinned=$PINNED" >> "$GITHUB_OUTPUT"
+        FOUND="$(bun --version 2>/dev/null || true)"
+        if [[ -n "$FOUND" && "${FOUND%.*}" == "${PINNED%.*}" ]]; then
+          echo "Bun $FOUND is on the runner and shares the minor version of the pinned $PINNED, leaving it in place"
+          echo "compatible=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Setup Bun for action runtime
+      if: steps.check-trigger.outputs.triggered == 'true' && steps.runner-bun.outputs.compatible != 'true'
       uses: oven-sh/setup-bun@v2.2.0
       with:
-        bun-version: "1.4.5"
+        bun-version: ${{ steps.runner-bun.outputs.pinned }}
 
     - name: Print configuration summary
       id: config-summary
