@@ -1,3 +1,17 @@
+## [0.60.6](https://github.com/inference-gateway/infer-action/compare/v0.60.5...v0.60.6) (2027-01-01)
+
+### Bug Fixes
+
+* install on runners where /usr/local/bin is not writable and a Bun is in use ([#529](https://github.com/inference-gateway/infer-action/issues/529)) ([029ca37](https://github.com/inference-gateway/infer-action/commit/029ca378dc759f4f133fc8febe0b835edcb091b6))
+
+### Maintenance
+
+* **deps:** bump actions/create-github-app-token ([#528](https://github.com/inference-gateway/infer-action/issues/528)) ([2ecbcf7](https://github.com/inference-gateway/infer-action/commit/2ecbcf79edb7711f0d18e78c8c855b5d1da730df))
+
+### Continuous Integration
+
+* set up orchestrators from repos.yaml ([#527](https://github.com/inference-gateway/infer-action/issues/527)) ([fbfb044](https://github.com/inference-gateway/infer-action/commit/fbfb0446b17576ad19d51e140c2ba5a9e2a91645))
+
 ## [0.60.5](https://github.com/inference-gateway/infer-action/compare/v0.60.4...v0.60.5) (2026-12-22)
 
 ### Documentation
